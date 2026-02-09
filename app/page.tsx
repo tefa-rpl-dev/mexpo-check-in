@@ -4,11 +4,12 @@ import { useState, useCallback, useRef } from "react"
 import { CheckinHeader } from "@/components/checkin-header"
 import { QrScanner } from "@/components/qr-scanner"
 import { StatusFeedback } from "@/components/status-feedback"
-import { BadgeCard, type ParticipantData } from "@/components/badge-card"
+import { CheckinModal } from "@/components/checkin-modal"
+import type { ParticipantData } from "@/components/badge-card"
 import { Button } from "@/components/ui/button"
-import { Printer, RotateCcw } from "lucide-react"
+import { RotateCcw } from "lucide-react"
 
-type AppStatus = "ready" | "scanning" | "validating" | "success" | "error" | "printing"
+type AppStatus = "ready" | "scanning" | "validating" | "success" | "error"
 
 const SCAN_COOLDOWN_MS = 3000
 
@@ -17,6 +18,7 @@ export default function CheckInPage() {
   const [feedbackStatus, setFeedbackStatus] = useState<"ready" | "validating" | "success" | "error">("ready")
   const [feedbackMessage, setFeedbackMessage] = useState("")
   const [participant, setParticipant] = useState<ParticipantData | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const lastScanRef = useRef<string>("")
   const cooldownRef = useRef<boolean>(false)
 
@@ -25,24 +27,19 @@ export default function CheckInPage() {
     setFeedbackStatus("ready")
     setFeedbackMessage("")
     setParticipant(null)
+    setIsModalOpen(false)
     lastScanRef.current = ""
     cooldownRef.current = false
   }, [])
 
-  const handlePrint = useCallback(() => {
-    setAppStatus("printing")
-    // Short delay to allow UI to update before print dialog
-    setTimeout(() => {
-      window.print()
-      // After print dialog closes, reset
-      setTimeout(() => {
-        resetToScanning()
-      }, 500)
-    }, 200)
+  const handleModalClose = useCallback(() => {
+    resetToScanning()
   }, [resetToScanning])
 
   const handleScan = useCallback(
     async (rawData: string) => {
+      // Prevent scans when modal is open
+      if (isModalOpen) return
       // Prevent duplicate scans during cooldown
       if (cooldownRef.current) return
       if (rawData === lastScanRef.current) return
@@ -50,7 +47,6 @@ export default function CheckInPage() {
       lastScanRef.current = rawData
       cooldownRef.current = true
 
-      // Reset cooldown after delay
       setTimeout(() => {
         cooldownRef.current = false
       }, SCAN_COOLDOWN_MS)
@@ -89,7 +85,7 @@ export default function CheckInPage() {
           return
         }
 
-        // Success
+        // Success - open modal, pause scanner
         const participantData: ParticipantData = {
           uuid: data.user.uuid,
           full_name: data.user.full_name,
@@ -103,24 +99,26 @@ export default function CheckInPage() {
         setAppStatus("success")
         setFeedbackStatus("success")
         setFeedbackMessage(`${participantData.full_name} — Check-in confirmed!`)
+        setIsModalOpen(true)
       } catch {
         setAppStatus("error")
         setFeedbackStatus("error")
         setFeedbackMessage("Network error. Please check your connection and try again.")
       }
     },
-    []
+    [isModalOpen]
   )
 
-  const scannerEnabled = appStatus === "scanning" || appStatus === "ready"
+  // Scanner is enabled only when actively scanning (not during modal, validation, or error)
+  const scannerEnabled = appStatus === "scanning" && !isModalOpen
 
   return (
     <div className="min-h-screen flex flex-col">
       {/* Header */}
       <CheckinHeader status={appStatus} />
 
-      <main className="flex-1 flex flex-col items-center px-4 pb-8">
-        {/* Hero section - like the blue card in main MEXPO site */}
+      <main className="flex-1 flex flex-col items-center justify-center px-4 pb-8">
+        {/* Hero section */}
         <section className="no-print w-full max-w-2xl mt-4 rounded-3xl bg-primary px-6 py-10 text-center relative overflow-hidden">
           {/* Decorative shapes */}
           <div className="absolute top-0 left-0 w-32 h-32 bg-primary-foreground/5 rounded-full -translate-x-1/2 -translate-y-1/2" />
@@ -140,60 +138,42 @@ export default function CheckInPage() {
           </p>
         </section>
 
-        {/* Scanner area */}
+        {/* Scanner area - always visible, stays fixed in viewport */}
         <section className="no-print w-full max-w-2xl mt-8 flex flex-col items-center gap-6">
           <QrScanner onScan={handleScan} enabled={scannerEnabled} />
 
-          {/* Status feedback */}
+          {/* Inline status feedback - shows ready, validating, or error */}
           <div className="w-full max-w-md">
             <StatusFeedback status={feedbackStatus} message={feedbackMessage} />
           </div>
-        </section>
 
-        {/* Success view with badge and actions */}
-        {participant && (appStatus === "success" || appStatus === "printing") && (
-          <section className="w-full max-w-2xl mt-8 flex flex-col items-center gap-6">
-            <BadgeCard participant={participant} />
-
-            <div className="no-print flex items-center gap-3">
-              <Button
-                onClick={handlePrint}
-                className="rounded-xl px-6 py-3 text-sm font-semibold"
-              >
-                <Printer className="mr-2 h-4 w-4" />
-                Print Badge
-              </Button>
-              <Button
-                variant="outline"
-                onClick={resetToScanning}
-                className="rounded-xl px-6 py-3 text-sm font-semibold bg-transparent"
-              >
-                <RotateCcw className="mr-2 h-4 w-4" />
-                Scan Next
-              </Button>
-            </div>
-          </section>
-        )}
-
-        {/* Error actions */}
-        {appStatus === "error" && (
-          <div className="no-print mt-6">
+          {/* Error retry button */}
+          {appStatus === "error" && (
             <Button
               variant="outline"
               onClick={resetToScanning}
-              className="rounded-xl px-6 py-3 text-sm font-semibold bg-transparent"
+              className="rounded-xl px-6 py-3 text-sm font-semibold bg-card text-card-foreground border-border hover:bg-muted"
             >
               <RotateCcw className="mr-2 h-4 w-4" />
               Try Again
             </Button>
-          </div>
-        )}
+          )}
+        </section>
       </main>
 
       {/* Footer */}
       <footer className="no-print py-4 text-center text-xs text-muted-foreground">
         MEXPO Check-In System
       </footer>
+
+      {/* Success modal overlay - contains badge + auto-print */}
+      {participant && (
+        <CheckinModal
+          participant={participant}
+          open={isModalOpen}
+          onClose={handleModalClose}
+        />
+      )}
     </div>
   )
 }
