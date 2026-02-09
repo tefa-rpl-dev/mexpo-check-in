@@ -246,7 +246,7 @@ export function CheckinModal({ participant, rawQrPayload, open, onClose }: Check
               overflow: "hidden",
               border: "2px solid #CBD5E1",
               background: "#FFFFFF",
-              fontFamily: "Inter, system-ui, sans-serif",
+              fontFamily: "Poppins, system-ui, sans-serif",
             }}
           >
             {/* Blue header */}
