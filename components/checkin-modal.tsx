@@ -32,26 +32,42 @@ function QrCodeCanvas({ value, size = 180 }: { value: string; size?: number }) {
 
   useEffect(() => {
     if (!canvasRef.current || !value) return
-    let cancelled = false
 
-    async function render() {
-      const QRCode = (await import("qrcode")).default
-      if (cancelled || !canvasRef.current) return
-      await QRCode.toCanvas(canvasRef.current, value, {
-        width: size,
-        margin: 2,
-        color: {
-          dark: "#000000",
-          light: "#FFFFFF",
-        },
-        errorCorrectionLevel: "M",
-      })
-    }
+    // Dynamic import to keep the encoder tree-shakeable
+    import("@/lib/qr-encode").then(({ generateQR }) => {
+      const canvas = canvasRef.current
+      if (!canvas) return
 
-    render()
-    return () => {
-      cancelled = true
-    }
+      const modules = generateQR(value)
+      const moduleCount = modules.length
+      const margin = 2 // quiet-zone in modules
+      const total = moduleCount + margin * 2
+      const scale = size / total
+
+      canvas.width = size
+      canvas.height = size
+      const ctx = canvas.getContext("2d")
+      if (!ctx) return
+
+      // White background
+      ctx.fillStyle = "#FFFFFF"
+      ctx.fillRect(0, 0, size, size)
+
+      // Draw dark modules
+      ctx.fillStyle = "#000000"
+      for (let r = 0; r < moduleCount; r++) {
+        for (let c = 0; c < moduleCount; c++) {
+          if (modules[r][c]) {
+            ctx.fillRect(
+              Math.round((c + margin) * scale),
+              Math.round((r + margin) * scale),
+              Math.ceil(scale),
+              Math.ceil(scale)
+            )
+          }
+        }
+      }
+    })
   }, [value, size])
 
   return (
