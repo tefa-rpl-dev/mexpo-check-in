@@ -77,46 +77,56 @@
     padding: 0 !important;
     width: 100% !important;
     height: 100% !important;
-    overflow: visible !important;
+    overflow: hidden !important;
   }
 
-  /* Hide everything by default on print */
-  body > * {
-    display: none !important;
+  /*
+   * Use visibility to hide the entire tree, then selectively
+   * reveal the print badge. This avoids collapsing the DOM
+   * (display:none removes children), while visibility:hidden
+   * on parents still allows visibility:visible on descendants.
+   */
+  body * {
+    visibility: hidden !important;
   }
 
-  /* Show only the print badge wrapper */
+  .print-badge-wrapper,
+  .print-badge-wrapper * {
+    visibility: visible !important;
+  }
+
   .print-badge-wrapper {
-    display: block !important;
+    display: flex !important;
     position: fixed !important;
     inset: 0 !important;
     z-index: 99999 !important;
     background: white !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
 
   .print-badge {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    display: flex;
+    display: flex !important;
     align-items: center;
     justify-content: center;
     background: white;
   }
 
-  /* Ensure no-print elements are completely removed */
+  /* Ensure no-print elements are fully removed from flow */
   .no-print {
     display: none !important;
     visibility: hidden !important;
+    height: 0 !important;
+    overflow: hidden !important;
   }
 
   .print-only {
     display: block !important;
+    visibility: visible !important;
   }
 
-  /* Remove any box-shadow in print */
+  /* Clean print output */
+  .print-badge-wrapper *,
   .print-badge * {
     box-shadow: none !important;
   }

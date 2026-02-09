@@ -221,14 +221,14 @@ export function CheckinModal({ participant, rawQrPayload, open, onClose }: Check
       </div>
 
       {/* ===== PRINT-ONLY BADGE (hidden on screen, visible on print) ===== */}
-      <div className="print-badge-wrapper hidden">
+      <div className="print-badge-wrapper" style={{ display: "none" }}>
         <div className="print-badge">
           <div
             style={{
-              width: "340px",
-              borderRadius: "16px",
+              width: "360px",
+              borderRadius: "20px",
               overflow: "hidden",
-              border: "2px solid #E2E8F0",
+              border: "2px solid #CBD5E1",
               background: "#FFFFFF",
               fontFamily: "Inter, system-ui, sans-serif",
             }}
@@ -237,16 +237,16 @@ export function CheckinModal({ participant, rawQrPayload, open, onClose }: Check
             <div
               style={{
                 backgroundColor: "#3B6FF5",
-                padding: "24px 20px 20px",
+                padding: "28px 24px 24px",
                 textAlign: "center",
               }}
             >
               <div
                 style={{
-                  fontSize: "28px",
+                  fontSize: "32px",
                   fontWeight: 800,
                   color: "#FFFFFF",
-                  letterSpacing: "2px",
+                  letterSpacing: "3px",
                   lineHeight: 1,
                 }}
               >
@@ -256,10 +256,10 @@ export function CheckinModal({ participant, rawQrPayload, open, onClose }: Check
                 style={{
                   fontSize: "10px",
                   fontWeight: 600,
-                  color: "rgba(255,255,255,0.75)",
+                  color: "rgba(255,255,255,0.8)",
                   letterSpacing: "3px",
                   textTransform: "uppercase",
-                  marginTop: "6px",
+                  marginTop: "8px",
                 }}
               >
                 Event Day Check-In Badge
@@ -269,19 +269,19 @@ export function CheckinModal({ participant, rawQrPayload, open, onClose }: Check
             {/* Name + Role */}
             <div
               style={{
-                padding: "28px 24px 20px",
+                padding: "32px 28px 24px",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                gap: "14px",
+                gap: "16px",
               }}
             >
               <div
                 style={{
-                  fontSize: "28px",
+                  fontSize: "32px",
                   fontWeight: 800,
                   textAlign: "center",
-                  lineHeight: 1.2,
+                  lineHeight: 1.15,
                   color: "#0F172A",
                   maxWidth: "100%",
                   wordBreak: "break-word",
@@ -293,13 +293,13 @@ export function CheckinModal({ participant, rawQrPayload, open, onClose }: Check
               <div
                 style={{
                   display: "inline-block",
-                  padding: "5px 24px",
+                  padding: "6px 28px",
                   borderRadius: "999px",
-                  fontSize: "13px",
+                  fontSize: "14px",
                   fontWeight: 700,
                   backgroundColor: rolePrintBg,
                   color: rolePrintColor,
-                  letterSpacing: "1px",
+                  letterSpacing: "1.5px",
                   textTransform: "uppercase",
                 }}
               >
@@ -308,28 +308,28 @@ export function CheckinModal({ participant, rawQrPayload, open, onClose }: Check
             </div>
 
             {/* Separator */}
-            <div style={{ padding: "0 24px" }}>
-              <div style={{ borderTop: "1px solid #E2E8F0" }} />
+            <div style={{ padding: "0 28px" }}>
+              <div style={{ borderTop: "1.5px solid #E2E8F0" }} />
             </div>
 
             {/* QR Code */}
             <div
               style={{
-                padding: "20px 24px 28px",
+                padding: "24px 28px 32px",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                gap: "8px",
+                gap: "10px",
               }}
             >
-              <QrCodeCanvas value={rawQrPayload} size={180} />
+              <QrCodeCanvas value={rawQrPayload} size={200} />
               <div
                 style={{
                   fontSize: "9px",
                   color: "#94A3B8",
-                  letterSpacing: "1px",
+                  letterSpacing: "2px",
                   textTransform: "uppercase",
-                  fontWeight: 500,
+                  fontWeight: 600,
                 }}
               >
                 Scan to verify
