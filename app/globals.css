@@ -59,31 +59,43 @@
   animation: scan-line 2.5s ease-in-out infinite;
 }
 
+@page {
+  margin: 0;
+  size: auto;
+}
+
 @media print {
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  html, body {
+  html,
+  body {
     background: white !important;
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
-    height: auto !important;
+    height: 100% !important;
     overflow: visible !important;
   }
 
-  .no-print {
+  /* Hide everything by default on print */
+  body > * {
     display: none !important;
   }
 
-  .print-only {
+  /* Show only the print badge wrapper */
+  .print-badge-wrapper {
     display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 99999 !important;
+    background: white !important;
   }
 
   .print-badge {
-    position: fixed;
+    position: absolute;
     top: 0;
     left: 0;
     width: 100%;
@@ -92,6 +104,20 @@
     align-items: center;
     justify-content: center;
     background: white;
-    z-index: 9999;
+  }
+
+  /* Ensure no-print elements are completely removed */
+  .no-print {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  /* Remove any box-shadow in print */
+  .print-badge * {
+    box-shadow: none !important;
   }
 }

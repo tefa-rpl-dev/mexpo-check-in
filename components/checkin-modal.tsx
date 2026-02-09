@@ -9,6 +9,7 @@ import type { ParticipantData } from "@/components/badge-card"
 
 interface CheckinModalProps {
   participant: ParticipantData
+  rawQrPayload: string
   open: boolean
   onClose: () => void
 }
@@ -26,7 +27,44 @@ function formatDateTime(iso: string): string {
   })
 }
 
-export function CheckinModal({ participant, open, onClose }: CheckinModalProps) {
+function QrCodeCanvas({ value, size = 180 }: { value: string; size?: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    if (!canvasRef.current || !value) return
+    let cancelled = false
+
+    async function render() {
+      const QRCode = (await import("qrcode")).default
+      if (cancelled || !canvasRef.current) return
+      await QRCode.toCanvas(canvasRef.current, value, {
+        width: size,
+        margin: 2,
+        color: {
+          dark: "#000000",
+          light: "#FFFFFF",
+        },
+        errorCorrectionLevel: "M",
+      })
+    }
+
+    render()
+    return () => {
+      cancelled = true
+    }
+  }, [value, size])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={size}
+      height={size}
+      style={{ width: size, height: size }}
+    />
+  )
+}
+
+export function CheckinModal({ participant, rawQrPayload, open, onClose }: CheckinModalProps) {
   const [hasAutoPrinted, setHasAutoPrinted] = useState(false)
   const modalRef = useRef<HTMLDivElement>(null)
 
@@ -34,25 +72,22 @@ export function CheckinModal({ participant, open, onClose }: CheckinModalProps) 
     window.print()
   }, [])
 
-  // Auto-print once when modal opens with data
   useEffect(() => {
     if (open && participant && !hasAutoPrinted) {
       const timer = setTimeout(() => {
         handlePrint()
         setHasAutoPrinted(true)
-      }, 600)
+      }, 800)
       return () => clearTimeout(timer)
     }
   }, [open, participant, hasAutoPrinted, handlePrint])
 
-  // Reset auto-print flag when modal closes
   useEffect(() => {
     if (!open) {
       setHasAutoPrinted(false)
     }
   }, [open])
 
-  // Close on Escape
   useEffect(() => {
     if (!open) return
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -69,15 +104,17 @@ export function CheckinModal({ participant, open, onClose }: CheckinModalProps) 
       ? "bg-primary text-primary-foreground"
       : "bg-secondary text-secondary-foreground"
 
+  const rolePrintBg = participant.role === "TENANT" ? "#3B6FF5" : "#E2E8F0"
+  const rolePrintColor = participant.role === "TENANT" ? "#FFFFFF" : "#1E293B"
+
   return (
     <>
-      {/* Fullscreen backdrop overlay */}
+      {/* ===== SCREEN MODAL (hidden on print) ===== */}
       <div
         className="no-print fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-md animate-in fade-in duration-200"
         onClick={onClose}
         role="presentation"
       >
-        {/* Modal card - prevent click propagation */}
         <div
           ref={modalRef}
           className="no-print relative w-full max-w-[460px] mx-4 animate-in zoom-in-95 fade-in duration-300"
@@ -104,8 +141,8 @@ export function CheckinModal({ participant, open, onClose }: CheckinModalProps) 
             </div>
           </div>
 
-          {/* Badge card (also the print target) */}
-          <div className="print-badge-content rounded-2xl border border-border bg-card text-card-foreground shadow-2xl overflow-hidden">
+          {/* Badge card preview on screen */}
+          <div className="rounded-2xl border border-border bg-card text-card-foreground shadow-2xl overflow-hidden">
             {/* Header band */}
             <div className="bg-primary px-6 py-5 text-center">
               <div className="flex items-center justify-center gap-1 mb-1">
@@ -119,12 +156,10 @@ export function CheckinModal({ participant, open, onClose }: CheckinModalProps) 
 
             {/* Body */}
             <div className="px-6 py-6 flex flex-col items-center gap-4">
-              {/* Name - VERY LARGE */}
               <h2 className="text-3xl font-extrabold text-card-foreground text-center text-balance leading-tight">
                 {participant.full_name}
               </h2>
 
-              {/* Role badge */}
               <Badge
                 className={cn(
                   "px-6 py-1.5 text-sm font-bold rounded-full",
@@ -134,7 +169,12 @@ export function CheckinModal({ participant, open, onClose }: CheckinModalProps) 
                 {participant.role}
               </Badge>
 
-              {/* Details */}
+              {/* QR preview */}
+              <div className="pt-2">
+                <QrCodeCanvas value={rawQrPayload} size={140} />
+              </div>
+
+              {/* Extra details (screen only) */}
               <div className="w-full space-y-3 pt-4 border-t border-border">
                 <div className="flex items-center gap-3 text-sm">
                   <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -158,23 +198,16 @@ export function CheckinModal({ participant, open, onClose }: CheckinModalProps) 
                 </div>
               </div>
             </div>
-
-            {/* Footer */}
-            <div className="bg-muted/50 px-6 py-3 text-center">
-              <p className="text-xs text-muted-foreground">
-                This badge confirms your attendance at MEXPO
-              </p>
-            </div>
           </div>
 
-          {/* Action buttons below card */}
-          <div className="no-print flex items-center justify-center gap-3 mt-5">
+          {/* Action buttons */}
+          <div className="flex items-center justify-center gap-3 mt-5">
             <Button
               onClick={handlePrint}
               className="rounded-xl px-6 py-3 text-sm font-semibold"
             >
               <Printer className="mr-2 h-4 w-4" />
-              Print Again
+              Print Badge
             </Button>
             <Button
               variant="outline"
@@ -187,29 +220,120 @@ export function CheckinModal({ participant, open, onClose }: CheckinModalProps) 
         </div>
       </div>
 
-      {/* Print-only: renders badge content without modal chrome */}
-      <div className="print-only hidden">
+      {/* ===== PRINT-ONLY BADGE (hidden on screen, visible on print) ===== */}
+      <div className="print-badge-wrapper hidden">
         <div className="print-badge">
-          <div className="print-badge-content rounded-2xl border border-border bg-card text-card-foreground overflow-hidden" style={{ width: "400px" }}>
-            <div style={{ backgroundColor: "#3B6FF5", padding: "20px", textAlign: "center" }}>
-              <div style={{ fontSize: "20px", fontWeight: 700, color: "white" }}>MEXPO</div>
-              <p style={{ fontSize: "11px", fontWeight: 500, color: "rgba(255,255,255,0.7)", letterSpacing: "2px", textTransform: "uppercase" }}>
+          <div
+            style={{
+              width: "340px",
+              borderRadius: "16px",
+              overflow: "hidden",
+              border: "2px solid #E2E8F0",
+              background: "#FFFFFF",
+              fontFamily: "Inter, system-ui, sans-serif",
+            }}
+          >
+            {/* Blue header */}
+            <div
+              style={{
+                backgroundColor: "#3B6FF5",
+                padding: "24px 20px 20px",
+                textAlign: "center",
+              }}
+            >
+              <div
+                style={{
+                  fontSize: "28px",
+                  fontWeight: 800,
+                  color: "#FFFFFF",
+                  letterSpacing: "2px",
+                  lineHeight: 1,
+                }}
+              >
+                MEXPO
+              </div>
+              <div
+                style={{
+                  fontSize: "10px",
+                  fontWeight: 600,
+                  color: "rgba(255,255,255,0.75)",
+                  letterSpacing: "3px",
+                  textTransform: "uppercase",
+                  marginTop: "6px",
+                }}
+              >
                 Event Day Check-In Badge
-              </p>
-            </div>
-            <div style={{ padding: "24px", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
-              <h2 style={{ fontSize: "26px", fontWeight: 800, textAlign: "center" }}>{participant.full_name}</h2>
-              <span style={{ display: "inline-block", padding: "4px 20px", borderRadius: "999px", fontSize: "13px", fontWeight: 700, backgroundColor: participant.role === "TENANT" ? "#3B6FF5" : "#E2E8F0", color: participant.role === "TENANT" ? "white" : "#1E293B" }}>
-                {participant.role}
-              </span>
-              <div style={{ width: "100%", borderTop: "1px solid #E2E8F0", paddingTop: "12px", display: "flex", flexDirection: "column", gap: "8px", fontSize: "13px" }}>
-                <div>{participant.email}</div>
-                <div style={{ color: "#22C55E", fontWeight: 600 }}>{participant.status}</div>
-                <div>{formatDateTime(participant.checked_in_at)}</div>
               </div>
             </div>
-            <div style={{ backgroundColor: "#F8FAFC", padding: "12px", textAlign: "center", fontSize: "11px", color: "#64748B" }}>
-              This badge confirms your attendance at MEXPO
+
+            {/* Name + Role */}
+            <div
+              style={{
+                padding: "28px 24px 20px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "14px",
+              }}
+            >
+              <div
+                style={{
+                  fontSize: "28px",
+                  fontWeight: 800,
+                  textAlign: "center",
+                  lineHeight: 1.2,
+                  color: "#0F172A",
+                  maxWidth: "100%",
+                  wordBreak: "break-word",
+                }}
+              >
+                {participant.full_name}
+              </div>
+
+              <div
+                style={{
+                  display: "inline-block",
+                  padding: "5px 24px",
+                  borderRadius: "999px",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  backgroundColor: rolePrintBg,
+                  color: rolePrintColor,
+                  letterSpacing: "1px",
+                  textTransform: "uppercase",
+                }}
+              >
+                {participant.role}
+              </div>
+            </div>
+
+            {/* Separator */}
+            <div style={{ padding: "0 24px" }}>
+              <div style={{ borderTop: "1px solid #E2E8F0" }} />
+            </div>
+
+            {/* QR Code */}
+            <div
+              style={{
+                padding: "20px 24px 28px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <QrCodeCanvas value={rawQrPayload} size={180} />
+              <div
+                style={{
+                  fontSize: "9px",
+                  color: "#94A3B8",
+                  letterSpacing: "1px",
+                  textTransform: "uppercase",
+                  fontWeight: 500,
+                }}
+              >
+                Scan to verify
+              </div>
             </div>
           </div>
         </div>

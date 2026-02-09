@@ -18,6 +18,7 @@ export default function CheckInPage() {
   const [feedbackStatus, setFeedbackStatus] = useState<"ready" | "validating" | "success" | "error">("ready")
   const [feedbackMessage, setFeedbackMessage] = useState("")
   const [participant, setParticipant] = useState<ParticipantData | null>(null)
+  const [rawQrPayload, setRawQrPayload] = useState<string>("")
   const [isModalOpen, setIsModalOpen] = useState(false)
   const lastScanRef = useRef<string>("")
   const cooldownRef = useRef<boolean>(false)
@@ -27,6 +28,7 @@ export default function CheckInPage() {
     setFeedbackStatus("ready")
     setFeedbackMessage("")
     setParticipant(null)
+    setRawQrPayload("")
     setIsModalOpen(false)
     lastScanRef.current = ""
     cooldownRef.current = false
@@ -96,6 +98,7 @@ export default function CheckInPage() {
         }
 
         setParticipant(participantData)
+        setRawQrPayload(rawData)
         setAppStatus("success")
         setFeedbackStatus("success")
         setFeedbackMessage(`${participantData.full_name} — Check-in confirmed!`)
@@ -170,6 +173,7 @@ export default function CheckInPage() {
       {participant && (
         <CheckinModal
           participant={participant}
+          rawQrPayload={rawQrPayload}
           open={isModalOpen}
           onClose={handleModalClose}
         />
